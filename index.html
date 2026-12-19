@@ -553,7 +553,7 @@ const nextL=next;next=()=>{nextL();const c=document.querySelector('.call');if(c&
 </script>
 <script>
 /* ===== Public leaderboard (Firebase Realtime Database REST) + local leaderboard ===== */
-const LB_URL='';   // <-- paste your Firebase Realtime Database URL here, for example https://my-project-default-rtdb.firebaseio.com  (no slash at the end)
+const LB_URL='https://wifi-eyes-1-default-rtdb.firebaseio.com/';   // <-- paste your Firebase Realtime Database URL here, for example https://my-project-default-rtdb.firebaseio.com  (no slash at the end)
 const dev=(()=>{try{let id=localStorage.getItem('wifiDev');if(!id){id=((window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+''+Math.random().toString(36).slice(2)).replace(/-/g,'');localStorage.setItem('wifiDev',id)}return id}catch(e){return 'tmp'+Math.random().toString(36).slice(2,14)}})();
 const pubGet=()=>{try{return JSON.parse(localStorage.getItem('wifiPub'))}catch(e){return null}};
 const pubSet=v=>{try{localStorage.setItem('wifiPub',JSON.stringify(v))}catch(e){}};
