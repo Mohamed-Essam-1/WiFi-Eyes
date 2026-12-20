@@ -220,10 +220,13 @@ let hide=null,duel=false,sec=0,total=0,lives=0,playing=false,mute=false,held=nul
 const calls=['Building fire on 3rd Street. People are trapped in the smoke.','Night ward. Stand by for a patient alarm.','Break-in reported. The cameras are off.','Elderly woman living alone. Watch over her.','Earthquake. A survivor may be under the rubble.'];
 function tone(f,len,vol,at=0){if(mute||!AC)return;const o=AC.createOscillator(),v=AC.createGain(),s=AC.currentTime+at;o.frequency.value=f;v.gain.value=vol;o.connect(v);v.connect(AC.destination);o.start(s);o.stop(s+len)}
 const oldBeep=beep;beep=()=>{if(!mute)oldBeep()};
-let VOICE=null;const pickVoice=()=>{try{const v=speechSynthesis.getVoices();VOICE=v.find(x=>/^en[-_](US|GB)/i.test(x.lang)&&/google|samantha|zira|aria|natural|female/i.test(x.name))||v.find(x=>/^en/i.test(x.lang))||null}catch(e){}};
+let VOICE=null,VOICE_PITCH=.7;
+const MALE=/david|mark|guy|james|george|richard|alex\b|daniel|fred|aaron|rishi|arthur|oliver|male|-x-(iol|iom|tpd)-/i,FEM=/female|zira|susan|hazel|samantha|karen|victoria|moira|tessa|aria|jenny|sara|serena|fiona|catherine|allison|ava|joanna/i;
+const pickVoice=()=>{try{const v=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang));let sv=null;try{sv=localStorage.getItem('wifiVoice')}catch(e){}
+  const chosen=sv&&v.find(x=>x.name===sv);VOICE=chosen||v.find(x=>MALE.test(x.name)&&!FEM.test(x.name))||null;VOICE_PITCH=chosen?1:VOICE?.95:.7}catch(e){}};
 try{speechSynthesis.onvoiceschanged=pickVoice;pickVoice()}catch(e){}
 const talk=t=>{try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();if(mute||!t)return;
-  setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=1;u.volume=1;ss.resume();ss.speak(u)},150)}catch(e){}};
+  setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(VOICE)u.voice=VOICE;u.rate=1;u.pitch=VOICE_PITCH;u.volume=1;ss.resume();ss.speak(u)},150)}catch(e){}};
 document.addEventListener('pointerdown',()=>{try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}},{once:true});
 const snd=document.createElement('button');snd.textContent='🔊';snd.setAttribute('aria-label','Sound');snd.onclick=()=>{mute=!mute;snd.textContent=mute?'🔇':'🔊';if(mute)talk('')};document.querySelector('header').append(snd);
 
@@ -549,11 +552,13 @@ const rmD2=rmDraw;rmDraw=()=>{if(rm.tab<9)return rmD2();[...$('tb').children].fo
 const rmD3=rmDraw;rmDraw=()=>{if(rm.tab==4&&REAL[rm.scene]){[...$('tb').children].forEach((b,i)=>b.classList.toggle('on',i==rm.tab));return realModel()}rmD3();if(rm.tab<5){decorate();if(rm.tab==0)addPlay()}};
 const protoE=protoTab;protoTab=()=>{protoE();const mx=Math.max(...FI.map(f=>f[1]));$('rmc').insertAdjacentHTML('beforeend',`<details><summary>Which features the saved motion model uses</summary><p><small>Importances of the saved random forest (300 trees). It was trained on all recordings, so this shows what the model uses, not how well it works on new data.</small></p>${FI.map(f=>`<div style="display:flex;gap:8px;align-items:center"><span style="width:100px">${f[0]}</span><div class="bar" style="flex:1"><i style="width:${f[1]/mx*100}%"></i></div><span>${f[1].toFixed(2)}</span></div>`).join('')}<p><small>RSSI-related features rank high. That is worth checking: signal strength can differ between sessions for reasons unrelated to the activity.</small></p></details>`)};
 const nextH=next;next=()=>{nextH();const c=document.querySelector('.call');if(c&&lvl<5&&!duel&&(lvl==0||lvl==1||lvl==4))c.insertAdjacentHTML('beforeend','<br><small>'+fw+' Heart rate: other research teams measured it with better equipment. Not attempted in our prototype.</small>')};
-const nextL=next;next=()=>{nextL();const c=document.querySelector('.call');if(c&&lvl<5&&window.speechSynthesis){c.insertAdjacentHTML('beforeend','<br><button class="hint" id="say">\ud83d\udd0a Listen again</button>');$('say').onclick=()=>talk('Dispatch. '+(duel?'Your friend is hidden under the rubble. Find them.':calls[lvl]))}};
+const nextL=next;next=()=>{nextL();const c=document.querySelector('.call');if(c&&lvl<5&&window.speechSynthesis){c.insertAdjacentHTML('beforeend','<br><button class="hint" id="say">\ud83d\udd0a Listen again</button> <button class="hint" id="vc"></button>');$('say').onclick=()=>talk('Dispatch. '+(duel?'Your friend is hidden under the rubble. Find them.':calls[lvl]));
+  const vs=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang)),vb=$('vc');
+  if(vs.length>1){vb.textContent='\ud83c\udf99 Change voice';vb.onclick=()=>{const i=vs.findIndex(x=>VOICE&&x.name===VOICE.name);VOICE=vs[(i+1)%vs.length];VOICE_PITCH=1;try{localStorage.setItem('wifiVoice',VOICE.name)}catch(e){}vb.textContent='\ud83c\udf99 '+VOICE.name.replace(/Microsoft |Google /,'').slice(0,22);talk('Dispatch. '+(duel?'Your friend is hidden under the rubble. Find them.':calls[lvl]))}}else if(vb)vb.remove()}};
 </script>
 <script>
 /* ===== Public leaderboard (Firebase Realtime Database REST) + local leaderboard ===== */
-const LB_URL='https://wifi-eyes-1-default-rtdb.firebaseio.com/';   // <-- paste your Firebase Realtime Database URL here, for example https://my-project-default-rtdb.firebaseio.com  (no slash at the end)
+const LB_URL='https://wifi-eyes-1-default-rtdb.firebaseio.com';   // <-- paste your Firebase Realtime Database URL here, for example https://my-project-default-rtdb.firebaseio.com  (no slash at the end)
 const dev=(()=>{try{let id=localStorage.getItem('wifiDev');if(!id){id=((window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+''+Math.random().toString(36).slice(2)).replace(/-/g,'');localStorage.setItem('wifiDev',id)}return id}catch(e){return 'tmp'+Math.random().toString(36).slice(2,14)}})();
 const pubGet=()=>{try{return JSON.parse(localStorage.getItem('wifiPub'))}catch(e){return null}};
 const pubSet=v=>{try{localStorage.setItem('wifiPub',JSON.stringify(v))}catch(e){}};
